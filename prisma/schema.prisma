@@ -813,11 +813,9 @@ model MatchingPair {
 }
 
 model QuestionBlank {
-  id String @id @default(cuid())
-
-  position   Int
-  questionId String
-
+  id              String                @id @default(cuid())
+  position        Int
+  questionId      String
   question        ExerciseQuestion      @relation(fields: [questionId], references: [id], onDelete: Cascade)
   acceptedAnswers AcceptedBlankAnswer[]
   answers         ExerciseAnswerBlank[]
