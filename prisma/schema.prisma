@@ -11,3 +11,1255 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ======================================================
+// ENUMS
+// ======================================================
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum UserRoleName {
+  COACH
+  ADMIN
+  STUDENT
+  USER
+}
+
+enum ContentStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+enum SubmissionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  LATE
+  GRADED
+  RETURNED
+}
+
+enum ExerciseType {
+  QUIZ
+  PRACTICE
+  EXAM
+  HOMEWORK
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  SINGLE_CHOICE
+  TRUE_FALSE
+  FILL_IN_THE_BLANK
+  MATCHING
+  SHORT_ANSWER
+  LONG_ANSWER
+}
+
+enum NotificationType {
+  GENERAL
+  ASSIGNMENT
+  GRADE
+  PAYMENT
+  CLASS
+  ANNOUNCEMENT
+  CERTIFICATE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum CertificateStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ISSUED
+  REVOKED
+}
+
+enum LiveSessionStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum EmailCampaignStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SCHEDULED
+  SENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+enum EmailRecipientStatus {
+  PENDING
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  BOUNCED
+  FAILED
+}
+
+enum MediaType {
+  IMAGE
+  AUDIO
+  VIDEO
+  DOCUMENT
+  OTHER
+}
+
+enum GradeRevisionReason {
+  CORRECTION
+  REASSESSMENT
+  ADMINISTRATIVE
+  OTHER
+}
+
+// ======================================================
+// USERS AND PERMISSIONS
+// Supabase Auth manages authentication.
+// User.id must match auth.users.id.
+// ======================================================
+
+model User {
+  id              String        @id @db.Uuid
+  firstName       String?
+  lastName        String?
+  email           String?       @unique
+  phone           String?
+  status          AccountStatus @default(ACTIVE)
+  role            UserRoleName  @default(USER)
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+
+  avatarId String?    @unique
+  avatar   MediaFile? @relation("UserAvatar", fields: [avatarId], references: [id])
+
+  studentProfile StudentProfile?
+  coachProfile   CoachProfile?
+  teamMembership TeamMember?
+
+  uploadedFiles MediaFile[]    @relation("MediaUploader")
+  notifications Notification[]
+
+  flashcardLikes     FlashcardLike[]
+  flashcardFavorites FlashcardFavorite[]
+  mediaLikes         MediaLike[]
+
+  contentApprovals ContentApproval[]
+  emailCampaigns   EmailCampaign[]   @relation("CampaignCreator")
+  emailApprovals   EmailApproval[]
+  announcements    Announcement[]    @relation("AnnouncementCreator")
+
+  invoicesCreated      Invoice[]             @relation("InvoiceCreator")
+  certificatesCreated  Certificate[]         @relation("CertificateCreator")
+  certificateApprovals CertificateApproval[]
+
+  gradesGiven    Grade[]         @relation("GradeEvaluator")
+  gradeRevisions GradeRevision[]
+
+  auditLogs AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+// ======================================================
+// STUDENTS AND COACHES
+// ======================================================
+
+model StudentProfile {
+  id                String                   @id @default(cuid())
+  userId            String                   @unique @db.Uuid
+  dateOfBirth       DateTime?
+  address           String?
+  bio               String?
+  user              User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coaches           StudentCoach[]
+  groups            GroupStudent[]
+  assignmentTargets AssignmentTarget[]
+  submissions       AssignmentSubmission[]
+  exerciseAttempts  ExerciseAttempt[]
+  grades            Grade[]
+  invoices          Invoice[]
+  certificates      Certificate[]
+  liveParticipants  LiveSessionParticipant[]
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+}
+
+model CoachProfile {
+  id     String @id @default(cuid())
+  userId String @unique @db.Uuid
+
+  bio            String?
+  expertise      String?
+  qualifications String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  students      StudentCoach[]
+  groups        ClassGroup[]
+  assignments   Assignment[]
+  exercises     Exercise[]
+  mediaContents MediaContent[]
+  liveSessions  LiveSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StudentCoach {
+  studentId String
+  coachId   String
+
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  coach   CoachProfile   @relation(fields: [coachId], references: [id], onDelete: Cascade)
+
+  assignedAt DateTime @default(now())
+
+  @@id([studentId, coachId])
+  @@index([coachId])
+}
+
+// ======================================================
+// ORGANIZATION AND TEAM
+// ======================================================
+
+model Organization {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  logoId String?
+  logo   MediaFile? @relation("OrganizationLogo", fields: [logoId], references: [id])
+
+  teamMembers  TeamMember[]
+  milestones   Milestone[]
+  testimonials Testimonial[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TeamMember {
+  id       String  @id @default(cuid())
+  name     String
+  position String?
+  bio      String?
+
+  userId String? @unique @db.Uuid
+  user   User?   @relation(fields: [userId], references: [id])
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  photoId String?
+  photo   MediaFile? @relation("TeamMemberPhoto", fields: [photoId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Milestone {
+  id          String  @id @default(cuid())
+  title       String
+  description String?
+  year        Int?
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  imageId String?
+  image   MediaFile? @relation("MilestoneImage", fields: [imageId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id       String  @id @default(cuid())
+  name     String
+  content  String
+  position String?
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  photoId String?
+  photo   MediaFile? @relation("TestimonialPhoto", fields: [photoId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// ======================================================
+// MEDIA FILES
+// File binaries live in Supabase Storage.
+// Prisma stores metadata and relationships.
+// ======================================================
+
+model MediaFile {
+  id         String  @id @default(cuid())
+  storageKey String  @unique
+  bucket     String
+  url        String?
+
+  fileName String
+  mimeType String
+  type     MediaType
+  size     BigInt
+
+  uploaderId String? @db.Uuid
+  uploader   User?   @relation("MediaUploader", fields: [uploaderId], references: [id])
+
+  userAvatar        User?          @relation("UserAvatar")
+  organizationLogo  Organization[] @relation("OrganizationLogo")
+  teamPhotos        TeamMember[]   @relation("TeamMemberPhoto")
+  milestoneImages   Milestone[]    @relation("MilestoneImage")
+  testimonialPhotos Testimonial[]  @relation("TestimonialPhoto")
+
+  flashcardImages Flashcard[] @relation("FlashcardImage")
+  flashcardAudios Flashcard[] @relation("FlashcardAudio")
+
+  articleCovers Article[] @relation("ArticleCover")
+
+  mediaAssets     MediaContent[] @relation("MediaAsset")
+  mediaThumbnails MediaContent[] @relation("MediaThumbnail")
+
+  assignmentAttachments Assignment[]       @relation("AssignmentAttachment")
+  questionAudios        ExerciseQuestion[] @relation("QuestionAudio")
+
+  invoiceFiles     Invoice[]     @relation("InvoiceFile")
+  certificateFiles Certificate[] @relation("CertificateFile")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([uploaderId])
+  @@index([type])
+}
+
+// ======================================================
+// FLASHCARDS
+// ======================================================
+
+model FlashcardCategory {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  flashcards Flashcard[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Flashcard {
+  id            String  @id @default(cuid())
+  front         String
+  back          String
+  pronunciation String?
+  explanation   String?
+
+  categoryId String?
+  category   FlashcardCategory? @relation(fields: [categoryId], references: [id])
+
+  imageId String?
+  image   MediaFile? @relation("FlashcardImage", fields: [imageId], references: [id])
+
+  audioId String?
+  audio   MediaFile? @relation("FlashcardAudio", fields: [audioId], references: [id])
+
+  examples  FlashcardExample[]
+  likes     FlashcardLike[]
+  favorites FlashcardFavorite[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+}
+
+model FlashcardExample {
+  id          String  @id @default(cuid())
+  sentence    String
+  translation String?
+
+  flashcardId String
+  flashcard   Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+}
+
+model FlashcardLike {
+  userId      String @db.Uuid
+  flashcardId String
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flashcard Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([userId, flashcardId])
+}
+
+model FlashcardFavorite {
+  userId      String @db.Uuid
+  flashcardId String
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flashcard Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([userId, flashcardId])
+}
+
+// ======================================================
+// ARTICLES AND LEARNING CONTENT
+// ======================================================
+
+model ContentCategory {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  articles      Article[]
+  mediaContents MediaContent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Article {
+  id      String        @id @default(cuid())
+  title   String
+  slug    String        @unique
+  excerpt String?
+  body    String
+  status  ContentStatus @default(DRAFT)
+
+  categoryId String?
+  category   ContentCategory? @relation(fields: [categoryId], references: [id])
+
+  coverImageId String?
+  coverImage   MediaFile? @relation("ArticleCover", fields: [coverImageId], references: [id])
+
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([categoryId])
+  @@index([status])
+}
+
+model MediaContent {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  status      ContentStatus @default(DRAFT)
+
+  categoryId String?
+  category   ContentCategory? @relation(fields: [categoryId], references: [id])
+
+  coachId String?
+  coach   CoachProfile? @relation(fields: [coachId], references: [id])
+
+  mediaFileId String
+  mediaFile   MediaFile @relation("MediaAsset", fields: [mediaFileId], references: [id])
+
+  thumbnailId String?
+  thumbnail   MediaFile? @relation("MediaThumbnail", fields: [thumbnailId], references: [id])
+
+  approvals ContentApproval[]
+  likes     MediaLike[]
+
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([categoryId])
+  @@index([coachId])
+  @@index([status])
+}
+
+model MediaLike {
+  userId         String @db.Uuid
+  mediaContentId String
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaContent MediaContent @relation(fields: [mediaContentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([userId, mediaContentId])
+}
+
+model ContentApproval {
+  id String @id @default(cuid())
+
+  mediaContentId String
+  mediaContent   MediaContent @relation(fields: [mediaContentId], references: [id], onDelete: Cascade)
+
+  reviewerId String @db.Uuid
+  reviewer   User   @relation(fields: [reviewerId], references: [id])
+
+  status  ApprovalStatus
+  comment String?
+
+  createdAt DateTime @default(now())
+
+  @@index([mediaContentId])
+  @@index([reviewerId])
+}
+
+// ======================================================
+// CLASSES AND GROUPS
+// A student can belong to multiple groups.
+// ======================================================
+
+model ClassGroup {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  coachId String
+  coach   CoachProfile @relation(fields: [coachId], references: [id])
+
+  students    GroupStudent[]
+  assignments AssignmentGroup[]
+  sessions    LiveSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([coachId])
+}
+
+model GroupStudent {
+  groupId   String
+  studentId String
+
+  group   ClassGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  joinedAt DateTime  @default(now())
+  leftAt   DateTime?
+
+  @@id([groupId, studentId])
+  @@index([studentId])
+}
+
+// ======================================================
+// ASSIGNMENTS AND SUBMISSIONS
+// ======================================================
+
+model Assignment {
+  id           String  @id @default(cuid())
+  title        String
+  description  String?
+  instructions String?
+
+  status AssignmentStatus @default(DRAFT)
+
+  coachId String
+  coach   CoachProfile @relation(fields: [coachId], references: [id])
+
+  attachmentId String?
+  attachment   MediaFile? @relation("AssignmentAttachment", fields: [attachmentId], references: [id])
+
+  dueDate  DateTime?
+  maxScore Decimal?  @db.Decimal(8, 2)
+
+  groups  AssignmentGroup[]
+  targets AssignmentTarget[]
+
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  assignmentSubmissions AssignmentSubmission[]
+
+  @@index([coachId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model AssignmentGroup {
+  assignmentId String
+  groupId      String
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  group      ClassGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([assignmentId, groupId])
+}
+
+model AssignmentTarget {
+  assignmentId String
+  studentId    String
+
+  assignment Assignment     @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  submission AssignmentSubmission? @relation(fields: [assignmentSubmissionId], references: [id])
+
+  assignedAt             DateTime @default(now())
+  assignmentSubmissionId String?
+
+  @@id([assignmentId, studentId])
+  @@index([studentId])
+}
+
+model AssignmentSubmission {
+  id String @id @default(cuid())
+
+  assignmentId String
+  studentId    String
+
+  assignment Assignment     @relation(fields: [assignmentId], references: [id])
+  student    StudentProfile @relation(fields: [studentId], references: [id])
+
+  content String?
+  status  SubmissionStatus @default(NOT_STARTED)
+
+  submittedAt DateTime?
+  grade       Grade?
+
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  assignmentTargets AssignmentTarget[]
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+  @@index([status])
+}
+
+// ======================================================
+// GRADING AND GRADE HISTORY
+// ======================================================
+
+model GradingScale {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+
+  bands GradeBand[]
+
+  createdAt DateTime @default(now())
+}
+
+model GradeBand {
+  id         String  @id @default(cuid())
+  label      String
+  minPercent Decimal @db.Decimal(5, 2)
+  maxPercent Decimal @db.Decimal(5, 2)
+
+  scaleId String
+  scale   GradingScale @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+
+  @@index([scaleId])
+}
+
+model Grade {
+  id String @id @default(cuid())
+
+  submissionId String               @unique
+  submission   AssignmentSubmission @relation(fields: [submissionId], references: [id])
+
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+
+  evaluatorId String @db.Uuid
+  evaluator   User   @relation("GradeEvaluator", fields: [evaluatorId], references: [id])
+
+  score    Decimal @db.Decimal(8, 2)
+  maxScore Decimal @db.Decimal(8, 2)
+  feedback String?
+
+  revisions GradeRevision[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([studentId])
+  @@index([evaluatorId])
+}
+
+model GradeRevision {
+  id String @id @default(cuid())
+
+  gradeId String
+  grade   Grade  @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+
+  oldScore    Decimal @db.Decimal(8, 2)
+  newScore    Decimal @db.Decimal(8, 2)
+  oldMaxScore Decimal @db.Decimal(8, 2)
+  newMaxScore Decimal @db.Decimal(8, 2)
+
+  reason  GradeRevisionReason
+  comment String?
+
+  revisedById String @db.Uuid
+  revisedBy   User   @relation(fields: [revisedById], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([gradeId])
+}
+
+// ======================================================
+// EXERCISES AND QUESTIONS
+// ======================================================
+
+model Exercise {
+  id          String  @id @default(cuid())
+  title       String
+  description String?
+
+  type   ExerciseType
+  status ContentStatus @default(DRAFT)
+
+  coachId String
+  coach   CoachProfile @relation(fields: [coachId], references: [id])
+
+  questions ExerciseQuestion[]
+  attempts  ExerciseAttempt[]
+
+  timeLimitMinutes Int?
+  passingScore     Decimal? @db.Decimal(8, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([coachId])
+  @@index([status])
+}
+
+model ExerciseQuestion {
+  id String @id @default(cuid())
+
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  type        QuestionType
+  question    String
+  explanation String?
+
+  points   Decimal @default(1) @db.Decimal(8, 2)
+  position Int
+
+  audioId String?
+  audio   MediaFile? @relation("QuestionAudio", fields: [audioId], references: [id])
+
+  options       ExerciseOption[]
+  matchingPairs MatchingPair[]
+  blanks        QuestionBlank[]
+  answers       ExerciseAnswer[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([exerciseId])
+}
+
+model ExerciseOption {
+  id        String  @id @default(cuid())
+  text      String
+  isCorrect Boolean @default(false)
+
+  questionId String
+  question   ExerciseQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  selectedBy ExerciseAnswer[]
+
+  @@index([questionId])
+}
+
+model MatchingPair {
+  id String @id @default(cuid())
+
+  leftText  String
+  rightText String
+
+  questionId String
+  question   ExerciseQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  answers ExerciseAnswerMatch[]
+
+  @@index([questionId])
+}
+
+model QuestionBlank {
+  id String @id @default(cuid())
+
+  position   Int
+  questionId String
+
+  question ExerciseQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  acceptedAnswers AcceptedBlankAnswer[]
+  answers         ExerciseAnswerBlank[]
+
+  @@unique([questionId, position])
+}
+
+model AcceptedBlankAnswer {
+  id     String @id @default(cuid())
+  answer String
+
+  blankId String
+  blank   QuestionBlank @relation(fields: [blankId], references: [id], onDelete: Cascade)
+
+  @@index([blankId])
+}
+
+model ExerciseAttempt {
+  id String @id @default(cuid())
+
+  exerciseId String
+  studentId  String
+
+  exercise Exercise       @relation(fields: [exerciseId], references: [id])
+  student  StudentProfile @relation(fields: [studentId], references: [id])
+
+  answers ExerciseAnswer[]
+
+  score       Decimal?  @db.Decimal(8, 2)
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([exerciseId])
+  @@index([studentId])
+}
+
+model ExerciseAnswer {
+  id String @id @default(cuid())
+
+  attemptId  String
+  questionId String
+
+  attempt  ExerciseAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question ExerciseQuestion @relation(fields: [questionId], references: [id])
+
+  textAnswer String?
+
+  selectedOptionId String?
+  selectedOption   ExerciseOption? @relation(fields: [selectedOptionId], references: [id])
+
+  matchingAnswers ExerciseAnswerMatch[]
+  blankAnswers    ExerciseAnswerBlank[]
+
+  isCorrect     Boolean?
+  pointsAwarded Decimal? @db.Decimal(8, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+}
+
+model ExerciseAnswerMatch {
+  id String @id @default(cuid())
+
+  exerciseAnswerId String
+  matchingPairId   String
+
+  exerciseAnswer ExerciseAnswer @relation(fields: [exerciseAnswerId], references: [id], onDelete: Cascade)
+  matchingPair   MatchingPair   @relation(fields: [matchingPairId], references: [id])
+
+  selectedRightText String?
+
+  @@unique([exerciseAnswerId, matchingPairId])
+}
+
+model ExerciseAnswerBlank {
+  id String @id @default(cuid())
+
+  exerciseAnswerId String
+  blankId          String
+
+  exerciseAnswer ExerciseAnswer @relation(fields: [exerciseAnswerId], references: [id], onDelete: Cascade)
+  blank          QuestionBlank  @relation(fields: [blankId], references: [id])
+
+  answerText String
+  isCorrect  Boolean?
+
+  @@unique([exerciseAnswerId, blankId])
+}
+
+// ======================================================
+// NOTIFICATIONS AND ANNOUNCEMENTS
+// ======================================================
+
+model Notification {
+  id String @id @default(cuid())
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title   String
+  message String
+  type    NotificationType @default(GENERAL)
+
+  isRead Boolean   @default(false)
+  readAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Announcement {
+  id String @id @default(cuid())
+
+  title   String
+  content String
+
+  creatorId String @db.Uuid
+  creator   User   @relation("AnnouncementCreator", fields: [creatorId], references: [id])
+
+  publishedAt DateTime?
+  expiresAt   DateTime?
+
+  createdAt DateTime @default(now())
+}
+
+// ======================================================
+// EMAIL CAMPAIGNS
+// ======================================================
+
+model EmailCampaign {
+  id String @id @default(cuid())
+
+  title   String
+  subject String
+  body    String
+
+  status EmailCampaignStatus @default(DRAFT)
+
+  creatorId String @db.Uuid
+  creator   User   @relation("CampaignCreator", fields: [creatorId], references: [id])
+
+  recipients EmailRecipient[]
+  approvals  EmailApproval[]
+
+  scheduledAt DateTime?
+  sentAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EmailRecipient {
+  id String @id @default(cuid())
+
+  campaignId String
+  campaign   EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  email  String
+  status EmailRecipientStatus @default(PENDING)
+
+  sentAt    DateTime?
+  openedAt  DateTime?
+  clickedAt DateTime?
+
+  @@unique([campaignId, email])
+}
+
+model EmailApproval {
+  id String @id @default(cuid())
+
+  campaignId String
+  campaign   EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  reviewerId String @db.Uuid
+  reviewer   User   @relation(fields: [reviewerId], references: [id])
+
+  status  ApprovalStatus
+  comment String?
+
+  createdAt DateTime @default(now())
+
+  @@index([campaignId])
+}
+
+// ======================================================
+// INVOICES AND PAYMENTS
+// ======================================================
+
+model Invoice {
+  id            String @id @default(cuid())
+  invoiceNumber String @unique
+
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+
+  creatorId String @db.Uuid
+  creator   User   @relation("InvoiceCreator", fields: [creatorId], references: [id])
+
+  status InvoiceStatus @default(DRAFT)
+
+  subtotal Decimal @db.Decimal(10, 2)
+  tax      Decimal @default(0) @db.Decimal(10, 2)
+  total    Decimal @db.Decimal(10, 2)
+  currency String  @default("USD")
+
+  items    InvoiceItem[]
+  payments Payment[]
+
+  fileId String?
+  file   MediaFile? @relation("InvoiceFile", fields: [fileId], references: [id])
+
+  issuedAt DateTime?
+  dueDate  DateTime?
+  paidAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([studentId])
+  @@index([status])
+}
+
+model InvoiceItem {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  description String
+  quantity    Int     @default(1)
+  unitPrice   Decimal @db.Decimal(10, 2)
+  total       Decimal @db.Decimal(10, 2)
+}
+
+model Payment {
+  id String @id @default(cuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id])
+
+  amount   Decimal @db.Decimal(10, 2)
+  currency String  @default("USD")
+
+  status PaymentStatus @default(PENDING)
+
+  provider          String
+  providerReference String?
+  paymentMethod     String?
+
+  events PaymentEvent[]
+
+  paidAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([provider, providerReference])
+  @@index([invoiceId])
+  @@index([status])
+}
+
+model PaymentEvent {
+  id String @id @default(cuid())
+
+  paymentId String
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  eventType       String
+  status          PaymentStatus
+  providerEventId String?       @unique
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([paymentId])
+}
+
+// ======================================================
+// CERTIFICATES
+// ======================================================
+
+model CertificateTemplate {
+  id String @id @default(cuid())
+
+  name         String
+  description  String?
+  templateData Json?
+
+  certificates Certificate[]
+
+  createdAt DateTime @default(now())
+}
+
+model Certificate {
+  id                String @id @default(cuid())
+  certificateNumber String @unique
+
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id])
+
+  templateId String?
+  template   CertificateTemplate? @relation(fields: [templateId], references: [id])
+
+  creatorId String? @db.Uuid
+  creator   User?   @relation("CertificateCreator", fields: [creatorId], references: [id])
+
+  status CertificateStatus @default(DRAFT)
+
+  fileId String?
+  file   MediaFile? @relation("CertificateFile", fields: [fileId], references: [id])
+
+  approvals CertificateApproval[]
+
+  issuedAt  DateTime?
+  revokedAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([studentId])
+  @@index([status])
+}
+
+model CertificateApproval {
+  id String @id @default(cuid())
+
+  certificateId String
+  certificate   Certificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+
+  reviewerId String @db.Uuid
+  reviewer   User   @relation(fields: [reviewerId], references: [id])
+
+  status  ApprovalStatus
+  comment String?
+
+  createdAt DateTime @default(now())
+
+  @@index([certificateId])
+}
+
+// ======================================================
+// LIVE SESSIONS AND GOOGLE MEET
+// ======================================================
+
+model LiveSession {
+  id String @id @default(cuid())
+
+  title       String
+  description String?
+
+  coachId String
+  coach   CoachProfile @relation(fields: [coachId], references: [id])
+
+  groupId String?
+  group   ClassGroup? @relation(fields: [groupId], references: [id])
+
+  status LiveSessionStatus @default(SCHEDULED)
+
+  provider         String  @default("GOOGLE_MEET")
+  meetingId        String?
+  meetingUrl       String?
+  externalEventId  String? @unique
+  providerMetadata Json?
+
+  participants LiveSessionParticipant[]
+
+  scheduledAt DateTime
+  startedAt   DateTime?
+  endedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([coachId])
+  @@index([groupId])
+  @@index([scheduledAt])
+}
+
+model LiveSessionParticipant {
+  id String @id @default(cuid())
+
+  sessionId String
+  studentId String
+
+  session LiveSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentId], references: [id])
+
+  joinedAt DateTime?
+  leftAt   DateTime?
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+}
+
+// ======================================================
+// AUDIT LOGS
+// ======================================================
+
+model AuditLog {
+  id String @id @default(cuid())
+
+  userId String? @db.Uuid
+  user   User?   @relation(fields: [userId], references: [id])
+
+  action   String
+  entity   String
+  entityId String?
+
+  oldData Json?
+  newData Json?
+
+  ipAddress String?
+  userAgent String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}

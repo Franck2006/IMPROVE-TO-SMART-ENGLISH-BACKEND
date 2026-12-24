@@ -530,6 +530,7 @@ Develop the learning management functionalities, including:
 - Grades.
 - Notifications.
 - Student Progress Tracking.
+- trailing live session ( google meet )
 
 ### Phase 5: Administrator Dashboard
 
