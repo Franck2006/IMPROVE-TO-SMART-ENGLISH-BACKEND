@@ -8,6 +8,7 @@ import { CoachModule } from './coach/coach.module';
 import { StudentModule } from './student/student.module';
 import { CoachStudentModule } from './coach-student/coach-student.module';
 import { TeamMemberModule } from './team-member/team-member.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { TeamMemberModule } from './team-member/team-member.module';
     StudentModule,
     CoachStudentModule,
     TeamMemberModule,
+    MediaModule,
   ],
 })
 export class AppModule {}
