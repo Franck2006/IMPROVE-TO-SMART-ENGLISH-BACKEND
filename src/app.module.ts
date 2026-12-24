@@ -9,6 +9,13 @@ import { StudentModule } from './student/student.module';
 import { CoachStudentModule } from './coach-student/coach-student.module';
 import { TeamMemberModule } from './team-member/team-member.module';
 import { MediaModule } from './media/media.module';
+import { UserAvatarModule } from './user-avatar/user-avatar.module';
+import { FlashcardModule } from './flashcard/flashcard.module';
+import { ContentApprovalModule } from './content-approval/content-approval.module';
+import { MediaLikeModule } from './media-like/media-like.module';
+import { EmailCampaignModule } from './email-campaign/email-campaign.module';
+import { EmailRecipientModule } from './email-recipient/email-recipient.module';
+import { EmailApprovalModule } from './email-approval/email-approval.module';
 
 @Module({
   imports: [
@@ -24,6 +31,13 @@ import { MediaModule } from './media/media.module';
     CoachStudentModule,
     TeamMemberModule,
     MediaModule,
+    UserAvatarModule,
+    FlashcardModule,
+    ContentApprovalModule,
+    MediaLikeModule,
+    EmailCampaignModule,
+    EmailRecipientModule,
+    EmailApprovalModule,
   ],
 })
 export class AppModule {}

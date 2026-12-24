@@ -1,4 +1,10 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateMediaDto } from './create-media.dto';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { MediaType } from '../../../generated/prisma/client';
+import { IsEnum, IsOptional } from 'class-validator';
 
-export class UpdateMediaDto extends PartialType(CreateMediaDto) {}
+export class UpdateMediaDto {
+  @ApiPropertyOptional({ enum: MediaType, description: 'New media category. Defaults to the existing category.' })
+  @IsOptional()
+  @IsEnum(MediaType)
+  type?: MediaType;
+}

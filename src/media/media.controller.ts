@@ -1,6 +1,20 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -8,10 +22,11 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { CurrentAccessToken } from '../auth/decorators/current-access-token.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { User } from '../../generated/prisma/client';
 import { PaginationDto } from '../common/dto/pagination.dto';
-import { CreateMediaDto } from './dto/create-media.dto';
+import { UploadMediaDto } from './dto/upload-media.dto';
 import { UpdateMediaDto } from './dto/update-media.dto';
 import { MediaService } from './media.service';
 
@@ -21,15 +36,32 @@ import { MediaService } from './media.service';
 export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
-  @Post('create-media')
+  @Post('upload-media')
   @Roles('ADMIN', 'COACH')
-  @ApiOperation({
-    summary: 'Create media metadata',
-    description: 'Registers metadata for an object already uploaded to Supabase Storage. The authenticated user is recorded as uploader.',
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file', 'type'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        type: { type: 'string', enum: ['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT', 'OTHER'] },
+      },
+    },
   })
-  @ApiResponse({ status: 201, description: 'The media metadata was created.' })
-  createMedia(@Body() data: CreateMediaDto, @CurrentUser() user: User) {
-    return this.mediaService.create(data, user);
+  @ApiOperation({
+    summary: 'Upload a media file',
+    description: 'Uploads a file (up to 50 MB) to the configured Supabase Storage bucket and creates its Prisma metadata record. Coaches and admins can upload.',
+  })
+  @ApiResponse({ status: 201, description: 'The file was uploaded and its media record was created.' })
+  uploadMedia(
+    @UploadedFile() file: { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    @Body() data: UploadMediaDto,
+    @CurrentUser() user: User,
+    @CurrentAccessToken() accessToken: string,
+  ) {
+    return this.mediaService.upload(file, data.type, user, accessToken);
   }
 
   @Get('get-all-media')
@@ -61,29 +93,51 @@ export class MediaController {
 
   @Patch('update-media/:id')
   @Roles('ADMIN', 'COACH')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        type: { type: 'string', enum: ['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT', 'OTHER'] },
+      },
+    },
+  })
   @ApiOperation({
-    summary: 'Update media metadata',
-    description: 'Updates a media record. Coaches can update records they uploaded; admins can update any record.',
+    summary: 'Replace a media file',
+    description: 'Uploads the replacement file to Supabase Storage, updates the Prisma record, then removes the previous object. Coaches can replace their own uploads; admins can replace any media.',
   })
   @ApiParam({ name: 'id', description: 'Media record ID.' })
   @ApiResponse({ status: 200, description: 'The updated media record.' })
   @ApiResponse({ status: 403, description: 'The user did not upload this media record.' })
   @ApiResponse({ status: 404, description: 'Media record not found.' })
-  updateMedia(@Param('id') id: string, @Body() data: UpdateMediaDto, @CurrentUser() user: User) {
-    return this.mediaService.update(id, data, user);
+  updateMedia(
+    @Param('id') id: string,
+    @UploadedFile() file: { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    @Body() data: UpdateMediaDto,
+    @CurrentUser() user: User,
+    @CurrentAccessToken() accessToken: string,
+  ) {
+    return this.mediaService.update(id, file, data, user, accessToken);
   }
 
   @Delete('delete-media/:id')
   @Roles('ADMIN', 'COACH')
   @ApiOperation({
     summary: 'Delete media metadata',
-    description: 'Deletes the database metadata record. It does not delete the binary object from Supabase Storage.',
+    description: 'Deletes both the Supabase Storage object and its Prisma metadata. Coaches can delete their own uploads; admins can delete any media.',
   })
   @ApiParam({ name: 'id', description: 'Media record ID.' })
   @ApiResponse({ status: 200, description: 'The deleted media record.' })
   @ApiResponse({ status: 403, description: 'The user did not upload this media record.' })
   @ApiResponse({ status: 404, description: 'Media record not found.' })
-  deleteMedia(@Param('id') id: string, @CurrentUser() user: User) {
-    return this.mediaService.remove(id, user);
+  deleteMedia(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+    @CurrentAccessToken() accessToken: string,
+  ) {
+    return this.mediaService.remove(id, user, accessToken);
   }
 }
