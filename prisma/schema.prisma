@@ -799,15 +799,12 @@ model ExerciseOption {
 }
 
 model MatchingPair {
-  id String @id @default(cuid())
-
-  leftText  String
-  rightText String
-
+  id         String                @id @default(cuid())
+  leftText   String
+  rightText  String
   questionId String
-  question   ExerciseQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
-
-  answers ExerciseAnswerMatch[]
+  question   ExerciseQuestion      @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers    ExerciseAnswerMatch[]
 
   @@index([questionId])
 }

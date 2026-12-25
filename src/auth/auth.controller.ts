@@ -6,7 +6,12 @@ import {
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -25,7 +30,8 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get the authenticated application user',
-    description: 'Validates the bearer access token and returns the matching active application user.',
+    description:
+      'Validates the bearer access token and returns the matching active application user.',
   })
   @ApiOkResponse({ description: 'Authenticated user profile' })
   me(@CurrentUser() user: User) {
@@ -36,7 +42,8 @@ export class AuthController {
   @Post('sign-up')
   @ApiOperation({
     summary: 'Create a Supabase account and application user',
-    description: 'Registers credentials with Supabase Auth and creates the matching Prisma user profile.',
+    description:
+      'Registers credentials with Supabase Auth and creates the matching Prisma user profile.',
   })
   @ApiOkResponse({ description: 'User profile and Supabase session' })
   signUp(@Body() body: SignUpDto) {
@@ -47,7 +54,8 @@ export class AuthController {
   @Post('sign-in')
   @ApiOperation({
     summary: 'Sign in with email and password',
-    description: 'Authenticates with Supabase and returns the application user and token session.',
+    description:
+      'Authenticates with Supabase and returns the application user and token session.',
   })
   @ApiOkResponse({ description: 'User profile and Supabase session' })
   signIn(@Body() body: SignInDto) {
@@ -58,7 +66,8 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Sign out and revoke Supabase sessions',
-    description: 'Uses the bearer access token to sign the user out of Supabase.',
+    description:
+      'Uses the bearer access token to sign the user out of Supabase.',
   })
   @ApiOkResponse({ description: 'Sign-out result' })
   signOut(@Req() request: Request) {
@@ -71,7 +80,8 @@ export class AuthController {
   @Post('refresh')
   @ApiOperation({
     summary: 'Exchange a refresh token for a new session',
-    description: 'Validates the Supabase refresh token and returns a new access and refresh token session.',
+    description:
+      'Validates the Supabase refresh token and returns a new access and refresh token session.',
   })
   @ApiOkResponse({ description: 'User profile and refreshed Supabase session' })
   refresh(@Body() body: RefreshTokenDto) {
