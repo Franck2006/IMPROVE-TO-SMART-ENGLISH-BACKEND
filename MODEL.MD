@@ -1,10 +1,3 @@
-- Organization content: Organization, Milestone, Testimonial
-- Flashcards: FlashcardCategory
-- Learning content: ContentCategory, Article, MediaContent
-- Class membership: GroupStudent
-- Grading: GradingScale, GradeBand, Grade, GradeRevision
-- Exercises: Exercise, ExerciseQuestion, ExerciseOption, MatchingPair, QuestionBlank, AcceptedBlankAnswer, ExerciseAttempt, ExerciseAnswer, ExerciseAnswerMatch, ExerciseAnswerBlank
-- Announcements: Announcement
 - Billing and payments: Invoice, InvoiceItem, Payment, PaymentEvent
+
 - Certificates: CertificateTemplate, Certificate, CertificateApproval
-- System records: AuditLog

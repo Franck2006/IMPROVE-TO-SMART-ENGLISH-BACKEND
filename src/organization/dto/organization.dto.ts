@@ -1,3 +1,0 @@
-import {ApiProperty,ApiPropertyOptional} from '@nestjs/swagger';import {IsOptional,IsString,MinLength} from 'class-validator';
-export class CreateMilestoneDto{@ApiProperty()@IsString()@MinLength(1)title!:string;@ApiPropertyOptional()@IsOptional()@IsString()description?:string;@ApiPropertyOptional()@IsOptional()year?:number;@ApiPropertyOptional()@IsOptional()@IsString()imageId?:string;}
-export class CreateTestimonialDto{@ApiProperty()@IsString()@MinLength(1)name!:string;@ApiProperty()@IsString()@MinLength(1)content!:string;@ApiPropertyOptional()@IsOptional()@IsString()position?:string;@ApiPropertyOptional()@IsOptional()@IsString()photoId?:string;}
