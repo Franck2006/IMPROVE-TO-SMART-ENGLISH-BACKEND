@@ -11,7 +11,7 @@ export class TeamMemberService {
   async findAll({ page = 1, limit = 10 }: PaginationDto) {
     const [data, total] = await Promise.all([
       this.prisma.teamMember.findMany({
-        include: { user: true, organization: true, photo: true },
+        include: { user: true, photo: true },
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -24,14 +24,22 @@ export class TeamMemberService {
   async findOne(id: string) {
     const member = await this.prisma.teamMember.findUnique({
       where: { id },
-      include: { user: true, organization: true, photo: true },
+      include: { user: true, photo: true },
     });
     if (!member) throw new NotFoundException('Team member not found');
     return member;
   }
 
   create(data: CreateTeamMemberDto) {
-    return this.prisma.teamMember.create({ data });
+    return this.prisma.teamMember.create({
+      data: {
+        name: data.name,
+        position: data.position,
+        bio: data.bio,
+        ...(data.userId ? { user: { connect: { id: data.userId } } } : {}),
+        ...(data.photoId ? { photo: { connect: { id: data.photoId } } } : {}),
+      },
+    });
   }
 
   async update(id: string, data: UpdateTeamMemberDto) {

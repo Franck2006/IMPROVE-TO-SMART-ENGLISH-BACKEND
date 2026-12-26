@@ -1,0 +1,1 @@
+import {Module} from '@nestjs/common';import {AssignmentTargetController} from './assignment-target.controller';import {AssignmentTargetService} from './assignment-target.service';@Module({controllers:[AssignmentTargetController],providers:[AssignmentTargetService]})export class AssignmentTargetModule{}

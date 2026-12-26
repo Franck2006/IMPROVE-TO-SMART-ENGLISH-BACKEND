@@ -1,0 +1,1 @@
+import {Module} from '@nestjs/common';import {FlashcardCategoryController} from './flashcard-category.controller';import {FlashcardCategoryService} from './flashcard-category.service';@Module({controllers:[FlashcardCategoryController],providers:[FlashcardCategoryService]})export class FlashcardCategoryModule{}

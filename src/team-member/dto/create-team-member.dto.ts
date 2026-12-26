@@ -17,9 +17,6 @@ export class CreateTeamMemberDto {
   @IsUUID()
   userId?: string;
 
-  @IsString()
-  organizationId!: string;
-
   @IsOptional()
   @IsString()
   photoId?: string;

@@ -1,0 +1,1 @@
+import {Module} from '@nestjs/common';import {LiveSessionController} from './live-session.controller';import {LiveSessionService} from './live-session.service';@Module({controllers:[LiveSessionController],providers:[LiveSessionService]})export class LiveSessionModule{}

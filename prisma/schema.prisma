@@ -260,22 +260,6 @@ model StudentCoach {
 // ORGANIZATION AND TEAM
 // ======================================================
 
-model Organization {
-  id          String  @id @default(cuid())
-  name        String
-  description String?
-
-  logoId String?
-  logo   MediaFile? @relation("OrganizationLogo", fields: [logoId], references: [id])
-
-  teamMembers  TeamMember[]
-  milestones   Milestone[]
-  testimonials Testimonial[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
 model TeamMember {
   id       String  @id @default(cuid())
   name     String
@@ -284,9 +268,6 @@ model TeamMember {
 
   userId String? @unique @db.Uuid
   user   User?   @relation(fields: [userId], references: [id])
-
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   photoId String?
   photo   MediaFile? @relation("TeamMemberPhoto", fields: [photoId], references: [id])
@@ -300,9 +281,6 @@ model Milestone {
   description String?
   year        Int?
 
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
   imageId String?
   image   MediaFile? @relation("MilestoneImage", fields: [imageId], references: [id])
 
@@ -314,9 +292,6 @@ model Testimonial {
   name     String
   content  String
   position String?
-
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   photoId String?
   photo   MediaFile? @relation("TestimonialPhoto", fields: [photoId], references: [id])
@@ -345,7 +320,6 @@ model MediaFile {
   uploader   User?   @relation("MediaUploader", fields: [uploaderId], references: [id])
 
   userAvatar        User?          @relation("UserAvatar")
-  organizationLogo  Organization[] @relation("OrganizationLogo")
   teamPhotos        TeamMember[]   @relation("TeamMemberPhoto")
   milestoneImages   Milestone[]    @relation("MilestoneImage")
   testimonialPhotos Testimonial[]  @relation("TestimonialPhoto")
@@ -543,19 +517,16 @@ model ContentApproval {
 // ======================================================
 
 model ClassGroup {
-  id          String  @id @default(cuid())
+  id          String            @id @default(cuid())
   name        String
   description String?
-
-  coachId String
-  coach   CoachProfile @relation(fields: [coachId], references: [id])
-
+  coachId     String
+  coach       CoachProfile      @relation(fields: [coachId], references: [id])
   students    GroupStudent[]
   assignments AssignmentGroup[]
   sessions    LiveSession[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
 
   @@index([coachId])
 }
@@ -579,25 +550,19 @@ model GroupStudent {
 // ======================================================
 
 model Assignment {
-  id           String  @id @default(cuid())
-  title        String
-  description  String?
-  instructions String?
-
-  status AssignmentStatus @default(DRAFT)
-
-  coachId String
-  coach   CoachProfile @relation(fields: [coachId], references: [id])
-
-  attachmentId String?
-  attachment   MediaFile? @relation("AssignmentAttachment", fields: [attachmentId], references: [id])
-
-  dueDate  DateTime?
-  maxScore Decimal?  @db.Decimal(8, 2)
-
-  groups  AssignmentGroup[]
-  targets AssignmentTarget[]
-
+  id                    String                 @id @default(cuid())
+  title                 String
+  description           String?
+  instructions          String?
+  status                AssignmentStatus       @default(DRAFT)
+  coachId               String
+  coach                 CoachProfile           @relation(fields: [coachId], references: [id])
+  attachmentId          String?
+  attachment            MediaFile?             @relation("AssignmentAttachment", fields: [attachmentId], references: [id])
+  dueDate               DateTime?
+  maxScore              Decimal?               @db.Decimal(8, 2)
+  groups                AssignmentGroup[]
+  targets               AssignmentTarget[]
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   assignmentSubmissions AssignmentSubmission[]
@@ -610,23 +575,19 @@ model Assignment {
 model AssignmentGroup {
   assignmentId String
   groupId      String
-
-  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  group      ClassGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  group        ClassGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
   @@id([assignmentId, groupId])
 }
 
 model AssignmentTarget {
-  assignmentId String
-  studentId    String
-
-  assignment Assignment     @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  student    StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-
-  submission AssignmentSubmission? @relation(fields: [assignmentSubmissionId], references: [id])
-
-  assignedAt             DateTime @default(now())
+  assignmentId           String
+  studentId              String
+  assignment             Assignment            @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student                StudentProfile        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  submission             AssignmentSubmission? @relation(fields: [assignmentSubmissionId], references: [id])
+  assignedAt             DateTime              @default(now())
   assignmentSubmissionId String?
 
   @@id([assignmentId, studentId])
@@ -634,20 +595,15 @@ model AssignmentTarget {
 }
 
 model AssignmentSubmission {
-  id String @id @default(cuid())
-
-  assignmentId String
-  studentId    String
-
-  assignment Assignment     @relation(fields: [assignmentId], references: [id])
-  student    StudentProfile @relation(fields: [studentId], references: [id])
-
-  content String?
-  status  SubmissionStatus @default(NOT_STARTED)
-
-  submittedAt DateTime?
-  grade       Grade?
-
+  id                String             @id @default(cuid())
+  assignmentId      String
+  studentId         String
+  assignment        Assignment         @relation(fields: [assignmentId], references: [id])
+  student           StudentProfile     @relation(fields: [studentId], references: [id])
+  content           String?
+  status            SubmissionStatus   @default(NOT_STARTED)
+  submittedAt       DateTime?
+  grade             Grade?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   assignmentTargets AssignmentTarget[]
