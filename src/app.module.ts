@@ -24,12 +24,19 @@ import { AssignmentGroupModule } from './assignment-group/assignment-group.modul
 import { ClassGroupModule } from './class-group/class-group.module';
 import { LiveSessionModule } from './live-session/live-session.module';
 import { LiveSessionParticipantModule } from './live-session-participant/live-session-participant.module';
-import { OrganizationModule } from './organization/organization.module';
 import { FlashcardCategoryModule } from './flashcard-category/flashcard-category.module';
 import { ContentCategoryModule } from './content-category/content-category.module';
 import { ArticleModule } from './article/article.module';
 import { MediaContentModule } from './media-content/media-content.module';
 import { GroupStudentModule } from './group-student/group-student.module';
+import { TestimonialModule } from './testimonial/testimonial.module';
+import { GradingScaleModule } from './grading-scale/grading-scale.module';
+import { GradeBandModule } from './grade-band/grade-band.module';
+import { GradeModule } from './grade/grade.module';
+import { GradeRevisionModule } from './grade-revision/grade-revision.module';
+import { ExerciseModule } from './exercise/exercise.module';
+import { AnnouncementModule } from './announcement/announcement.module';
+import { AuditLogModule } from './audit-log/audit-log.module';
 
 @Module({
   imports: [
@@ -60,12 +67,19 @@ import { GroupStudentModule } from './group-student/group-student.module';
     ClassGroupModule,
     LiveSessionModule,
     LiveSessionParticipantModule,
-    OrganizationModule,
     FlashcardCategoryModule,
     ContentCategoryModule,
     ArticleModule,
     MediaContentModule,
     GroupStudentModule,
+    TestimonialModule,
+    GradingScaleModule,
+    GradeBandModule,
+    GradeModule,
+    GradeRevisionModule,
+    ExerciseModule,
+    AnnouncementModule,
+    AuditLogModule,
   ],
 })
 export class AppModule {}
